@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NickGen — Генератор ников (по приколу)</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #141824;
+      --surface-2: #1c2233;
+      --border: #2a324b;
+      --text: #f3f5fa;
+      --muted: #94a0be;
+      --accent: #7c5cff;
+      --accent-2: #00e5a3;
+      --warn: #ffb020;
+      --danger: #ff4d6d;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 12px 12px 84px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Corner / top warning badge */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #0b0d14;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .warning-pill {
+      background: rgba(255, 176, 32, 0.14);
+      border: 1px solid rgba(255, 176, 32, 0.45);
+      color: #ffd166;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .warning-pill:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    /* Main result showcase */
+    .hero-result {
+      background: radial-gradient(circle at top right, rgba(124, 92, 255, 0.2), transparent 60%), var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hero-result.is-exclusive {
+      border-color: #ffd166;
+      box-shadow: 0 0 24px rgba(255, 209, 102, 0.2);
+      background: radial-gradient(circle at top right, rgba(255, 209, 102, 0.18), transparent 60%), var(--surface);
+    }
+
+    .rarity-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    .rarity-common { background: rgba(148, 160, 190, 0.18); color: #cbd5e1; }
+    .rarity-rare { background: rgba(0, 229, 163, 0.18); color: #00e5a3; }
+    .rarity-exclusive { background: rgba(255, 209, 102, 0.22); color: #ffd166; border: 1px solid rgba(255, 209, 102, 0.5); }
+
+    .select-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .nick-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .nick-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-2);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .nick-main {
+      font-size: 22px;
+      font-weight: 800;
+      word-break: break-word;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    /* Roast meter */
+    .roast-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .roast-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .roast-bar-bg {
+      height: 8px;
+      background: #0d1018;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .roast-bar-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .roast-comment {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hero-buttons {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b3df5);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(124, 92, 255, 0.35);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-fav.active {
+      background: rgba(255, 77, 109, 0.16);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Controls */
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: rgba(124, 92, 255, 0.18);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .toggle-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Tabs for batch / favorites / history */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .nick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nick-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nick-item-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .nick-item-name {
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .nick-item-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .nick-item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn.fav-on {
+      color: var(--danger);
+      border-color: rgba(255, 77, 109, 0.5);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 20px 10px;
+    }
+
+    /* Fullscreen / Modal Disclaimer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 13, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #171b29;
+      border: 2px solid var(--warn);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      background: rgba(255, 176, 32, 0.16);
+      color: #ffd166;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+    }
+
+    .modal-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #d0d7ea;
+    }
+
+    .modal-quote {
+      background: #0f131e;
+      border-left: 3px solid var(--danger);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #ffb3c1;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f263b;
+      border: 1px solid var(--accent-2);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 1100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 420px) {
+      .hero-buttons {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero-buttons .btn-primary {
+        grid-column: 1 / -1;
+      }
+      .toggles {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">NG</div>
+        <div>
+          <h1>NickGen</h1>
+          <span>Генератор ников • APK-ready</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="warning-pill" id="openDisclaimerBtn" type="button">⚠️ По приколу</button>
+        <button class="icon-btn" id="soundToggleBtn" type="button" title="Звук">🔊</button>
+      </div>
+    </header>
+
+    <section class="card hero-result">
+      <div class="result-row">
+        <div class="avatar-box" id="avatarBox"></div>
+        <div class="nick-wrap">
+          <div class="nick-tag"><span id="currentStyleTag">🔥 Мемный / Кринж</span><span class="rarity-badge rarity-common" id="rarityBadge">Обычный</span></div>
+          <div class="nick-main" id="mainNick">крутойилья</div>
+        </div>
+      </div>
+
+      <div class="roast-box">
+        <div class="roast-head">
+          <span>Риск, что засрут в чате</span>
+          <span id="roastPercent">88%</span>
+        </div>
+        <div class="roast-bar-bg">
+          <div class="roast-bar-fill" id="roastBar"></div>
+        </div>
+        <div class="roast-comment" id="roastComment">Берёшь на свою ответственность. Но уважение за смелость +100.</div>
+      </div>
+
+      <div class="hero-buttons">
+        <button class="btn btn-primary" id="generateBtn" type="button">🎲 Сгенерировать</button>
+        <button class="btn btn-secondary" id="copyMainBtn" type="button">📋 Копировать</button>
+        <button class="btn btn-secondary btn-fav" id="favMainBtn" type="button">🤍</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Выбери вайб</h2>
+      <div class="chips" id="styleChips">
+        <button class="chip active" data-style="meme" type="button">🔥 Мемный</button>
+        <button class="chip" data-style="translit" type="button">🔢 Цифровой</button>
+        <button class="chip" data-style="cyber" type="button">⚡ Киберспорт</button>
+        <button class="chip" data-style="street" type="button">🕶️ Пацанский</button>
+        <button class="chip" data-style="hacker" type="button">🧪 Хакер / 0x</button>
+        <button class="chip" data-style="exclusive" type="button">👑 Эксклюзив</button>
+        <button class="chip" data-style="mix" type="button">🎲 Микс</button>
+      </div>
+
+      <div class="input-group">
+        <label class="section-title" for="baseWordInput" style="margin:0;">Своё имя или слово (необязательно)</label>
+        <input class="text-input" id="baseWordInput" type="text" maxlength="16" placeholder="Например: илья, кот, бро..." />
+      </div>
+
+      <div class="input-group">
+        <label class="section-title" for="digitCountSelect" style="margin:0;">Количество цифр в нике</label>
+        <select class="select-input" id="digitCountSelect">
+          <option value="random" selected>🎲 Рандом (от 0 до 4 цифр)</option>
+          <option value="0">0 цифр (чистый текст)</option>
+          <option value="1">1 цифра (напр. TORT3K)</option>
+          <option value="2">2 цифры (напр. SHTAMP1K_7)</option>
+          <option value="3">3 цифры (напр. 777)</option>
+          <option value="4">4 цифры (напр. 2007)</option>
+        </select>
+      </div>
+
+      <div class="toggles">
+        <label class="toggle-item">
+          <span>Частичный l33t (E→3, I→1, O→0)</span>
+          <input type="checkbox" id="optLeet" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Украшения (xX_..._Xx)</span>
+          <input type="checkbox" id="optDecor" />
+        </label>
+        <label class="toggle-item">
+          <span>Транслит в латиницу</span>
+          <input type="checkbox" id="optTranslit" />
+        </label>
+        <label class="toggle-item">
+          <span>Капслок / Безумие</span>
+          <input type="checkbox" id="optCaps" />
+        </label>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Списки ников">
+      <button class="tab-btn active" data-tab="batch" type="button">Ещё варианты</button>
+      <button class="tab-btn" data-tab="favs" type="button">Избранное (<span id="favCount">0</span>)</button>
+      <button class="tab-btn" data-tab="history" type="button">История</button>
+    </nav>
+
+    <section class="card">
+      <div class="nick-list" id="listContainer"></div>
+    </section>
+
+    <footer style="text-align:center; font-size:11px; color:#94a0be; padding: 4px 8px;">
+      ⚡ Чистый вайбкод • Сделано по приколу
+    </footer>
+  </div>
+
+  <!-- Disclaimer Modal -->
+  <div class="modal-backdrop" id="disclaimerModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <span class="modal-badge">⚠️ Важное предупреждение</span>
+      <h2 id="modalTitle">Сделано чисто по приколу, а не на серьёзе</h2>
+      <p>
+        Это приложение генерирует ники ради фана. Никакой проверки на «адекватность» и крутость в реальной жизни тут нет.
+      </p>
+      <div class="modal-quote">
+        Если ты поставишь себе ник вроде <strong>«крутойилья»</strong> или <strong>«xX_шаурма2007_Xx»</strong> — ты берёшь его <strong>строго на свою ответственность</strong>. Гарантии, что тебя не засрут в комментах или катке, нет.
+      </div>
+      <p style="font-size: 12px; color: #94a0be;">
+        ⚡ Кстати, это чистый <strong>вайбкод</strong>.
+      </p>
+      <button class="btn btn-primary" id="acceptDisclaimerBtn" type="button">Понял, беру на свой страх и риск 🚀</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Скопировано!</div>
+
+  <script>
+    const DICT = {
+      meme: {
+        label: "🔥 Мемный / Кринж",
+        prefixes: ["крутой", "мега", "ультра", "пельменный", "пивной", "дикий", "сонный", "золотой", "турбо", "вялый", "жирный", "ламповый", "кринжовый"],
+        roots: ["илья", "тапок", "барон", "пельмень", "кабачок", "шаурма", "дед", "кот", "бульба", "чебурек", "карась", "шлёпа", "хомяк"],
+        suffixes: ["_3000", "_без_тормозов", "_в_кедах", "_на_минималках", "_про", "_легенда", "_онлайн"]
+      },
+      translit: {
+        label: "🔢 Цифровой",
+        prefixes: ["TORT", "SHTAMP", "KOT", "BORSH", "PELMEN", "SHASHLIK", "TAPOK", "BARON", "KEFIR", "KOMPOT", "KVAS", "CHEBUREK", "PIROZH", "ZVER", "GROM"],
+        roots: ["IK", "EK", "OK", "EZ", "MAN", "BRO", "KING", "BOSS", "FOX", "WOLF", "STAR", "BOY", "LORD", "DEV"],
+        suffixes: ["", "_VIP", "_PRO", "_GG", "_TV", "_X"]
+      },
+      cyber: {
+        label: "⚡ Киберспорт",
+        prefixes: ["Vortex", "Cryo", "Shadow", "Hyper", "Apex", "Nova", "Zero", "Frost", "Ghost", "Neon", "Phantom", "Void"],
+        roots: ["Pulse", "Fang", "Strike", "Blade", "Core", "Byte", "Spark", "Rift", "Rush", "Drift", "Hawk", "Zen"],
+        suffixes: ["GG", "Pro", "FPS", "HQ", "Play", "Live", "TV", ""]
+      },
+      street: {
+        label: "🕶️ Пацанский",
+        prefixes: ["тихий", "ночной", "четкий", "ровный", "вольный", "стальной", "дерзкий", "северный", "опасный", "молодой"],
+        roots: ["волк", "тигр", "бро", "гость", "бродяга", "хищник", "пацан", "самурай", "драйвер", "снайпер"],
+        suffixes: ["_на_районе", "_без_шансов", "_одиночка", "_север", "_волк"]
+      },
+      hacker: {
+        label: "🧪 Хакер / 0x",
+        prefixes: ["0x", "Root", "Sys", "Kernel", "Null", "Sud0", "Net", "Bit", "Hex", "Crypto", "Bash"],
+        roots: ["Packet", "Daemon", "Shell", "Payload", "Node", "Proxy", "Stack", "Overflow", "Ping", "Socket"],
+        suffixes: ["_dev", "_v2", ".exe", "_ssh", "_root"]
+      },
+      exclusive: {
+        label: "👑 Эксклюзив",
+        prefixes: ["SHTAMP", "TORT", "KRYTOY", "V1BE", "N1KTO", "GL1TCH", "M1RAGE", "L3GEND", "Z3RO", "K0SMOS", "R3BEL", "PHANT0M"],
+        roots: ["IK", "3K", "ONE", "CORE", "LUX", "VIP", "EX", "WAVE", "BYTE", "SOUL", "MAX", "APEX"],
+        suffixes: ["", "_EX", "_PRIME", "_ONLY", "_ULTRA", "_OG"]
+      }
+    };
+
+    const EXCLUSIVE_SEEDS = [
+      "TORT3K", "SHTAMP1K", "KRYTOY_1LYA", "N1KTO_PRO", "V1BE_CODER",
+      "K0T_SHREDER", "B0RSH_PRIME", "CH1LL_Z0NE", "L3GEND_0NLY", "SH4SHLIK_EX"
+    ];
+
+    const DECORS = [
+      (s) => `xX_${s}_Xx`,
+      (s) => `[PRO]_${s}`,
+      (s) => `${s}_Official`,
+      (s) => `★_${s}_★`,
+      (s) => `_${s}_`
+    ];
+
+    const state = {
+      style: "meme",
+      tab: "batch",
+      sound: true,
+      current: { nick: "крутойилья", style: "meme", roast: 88, rarity: "rare" },
+      batch: [],
+      favs: [],
+      history: []
+    };
+
+    try {
+      const savedFavs = localStorage.getItem("nickgen_favs");
+      const savedHist = localStorage.getItem("nickgen_history");
+      const seenModal = localStorage.getItem("nickgen_seen_modal");
+      if (savedFavs) state.favs = JSON.parse(savedFavs);
+      if (savedHist) state.history = JSON.parse(savedHist);
+      if (seenModal === "1") {
+        document.getElementById("disclaimerModal").classList.add("hidden");
+      }
+    } catch (_) {}
+
+    function saveStorage() {
+      try {
+        localStorage.setItem("nickgen_favs", JSON.stringify(state.favs));
+        localStorage.setItem("nickgen_history", JSON.stringify(state.history.slice(0, 25)));
+      } catch (_) {}
+    }
+
+    let audioCtx = null;
+    function playPop(freq = 520) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.075);
+      } catch (_) {}
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function cyrToLat(str) {
+      const map = {
+        а:"a", б:"b", в:"v", г:"g", д:"d", е:"e", ё:"yo", ж:"zh", з:"z", и:"i", й:"y",
+        к:"k", л:"l", м:"m", н:"n", о:"o", п:"p", р:"r", с:"s", т:"t", у:"u", ф:"f",
+        х:"kh", ц:"ts", ч:"ch", ш:"sh", щ:"shch", ъ:"", ы:"y", ь:"", э:"e", ю:"yu", я:"ya"
+      };
+      return str.split("").map((ch) => {
+        const low = ch.toLowerCase();
+        if (!(low in map)) return ch;
+        const rep = map[low];
+        return ch === ch.toUpperCase() && rep ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep;
+      }).join("");
+    }
+
+    // Partial leet: never replaces ALL 'o's or letters blindly, respects maxReplacements
+    function partialLeet(str, maxReplacements) {
+      if (maxReplacements <= 0) return str;
+      const map = { a: "4", e: "3", i: "1", o: "0", s: "5", t: "7", а: "4", е: "3", о: "0", з: "3" };
+      const indices = [];
+      for (let i = 0; i < str.length; i++) {
+        if (map[str[i].toLowerCase()]) indices.push(i);
+      }
+      if (!indices.length) return str;
+
+      // Shuffle indices so replacements are random, not always the first 'o'
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+
+      const chars = str.split("");
+      const count = Math.min(maxReplacements, indices.length, 2);
+      for (let k = 0; k < count; k++) {
+        const idx = indices[k];
+        chars[idx] = map[chars[idx].toLowerCase()];
+      }
+      return chars.join("");
+    }
+
+    function countDigits(str) {
+      return (str.match(/\d/g) || []).length;
+    }
+
+    function randomDigits(len) {
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += String(Math.floor(Math.random() * 10));
+      }
+      return out;
+    }
+
+    function buildNickname(chosenStyle) {
+      const keys = ["meme", "translit", "cyber", "street", "hacker", "exclusive"];
+      const sKey = chosenStyle === "mix" ? pick(keys) : chosenStyle;
+      const pack = DICT[sKey];
+
+      const customWord = document.getElementById("baseWordInput").value.trim();
+      const digitMode = document.getElementById("digitCountSelect").value;
+      const useLeet = document.getElementById("optLeet").checked;
+      const useDecor = document.getElementById("optDecor").checked;
+      const useTranslit = document.getElementById("optTranslit").checked;
+      const useCaps = document.getElementById("optCaps").checked;
+
+      const targetDigits = digitMode === "random"
+        ? Math.floor(Math.random() * 5) // 0..4 randomly
+        : parseInt(digitMode, 10);
+
+      let nick = "";
+      let rarity = "common";
+
+      if (sKey === "exclusive" && !customWord && Math.random() < 0.35) {
+        nick = pick(EXCLUSIVE_SEEDS);
+        rarity = "exclusive";
+      } else {
+        const p = pick(pack.prefixes);
+        const r = customWord ? customWord : pick(pack.roots);
+
+        if (sKey === "translit" || sKey === "exclusive") {
+          nick = customWord ? `${p}_${cyrToLat(r)}` : `${p}${r}`;
+          if (Math.random() < 0.4) nick += pick(pack.suffixes);
+          if (sKey === "exclusive" || Math.random() < 0.14) rarity = "exclusive";
+          else if (Math.random() < 0.35) rarity = "rare";
+        } else if (sKey === "hacker") {
+          nick = Math.random() < 0.5 ? `${p}${r}` : `${r}${pick(pack.suffixes)}`;
+          if (Math.random() < 0.25) rarity = "rare";
+        } else if (sKey === "cyber") {
+          nick = `${p}${r}`;
+          if (Math.random() < 0.25) rarity = "rare";
+        } else {
+          const sep = Math.random() < 0.45 ? "" : "_";
+          nick = `${p}${sep}${r}`;
+          if (Math.random() < 0.35) nick += pick(pack.suffixes);
+        }
+      }
+
+      if (useTranslit) {
+        nick = cyrToLat(nick);
+      }
+
+      // Adjust digits: if targetDigits === 0, strip digits; if > 0, partially leet + append remainder
+      if (targetDigits === 0) {
+        nick = nick.replace(/\d+/g, "");
+      } else {
+        if (useLeet) {
+          const leetBudget = Math.min(targetDigits, Math.random() < 0.5 ? 1 : 2);
+          nick = partialLeet(nick, leetBudget);
+        }
+        const currentDigits = countDigits(nick);
+        if (currentDigits < targetDigits) {
+          const need = targetDigits - currentDigits;
+          const sep = (sKey === "translit" || sKey === "cyber" || sKey === "exclusive") && need <= 2 ? "" : "_";
+          nick += sep + randomDigits(need);
+        } else if (currentDigits > targetDigits) {
+          // Trim extra digits from the end if any
+          let left = currentDigits - targetDigits;
+          nick = nick.replace(/\d/g, (d) => (left > 0 ? (left--, "") : d));
+        }
+      }
+
+      if (useDecor) {
+        nick = pick(DECORS)(nick);
+      }
+
+      if (useCaps || sKey === "translit" || sKey === "exclusive") {
+        if (useCaps) {
+          nick = Math.random() < 0.65
+            ? nick.toUpperCase()
+            : nick.split("").map((c, idx) => (idx % 2 === 0 ? c.toUpperCase() : c.toLowerCase())).join("");
+        } else if (sKey === "translit" && Math.random() < 0.75) {
+          nick = nick.toUpperCase();
+        }
+      }
+
+      let roast = 18;
+      if (sKey === "meme") roast += 45;
+      if (sKey === "street") roast += 30;
+      if (sKey === "translit") roast += 22;
+      if (useDecor) roast += 20;
+      if (useCaps) roast += 12;
+      if (targetDigits >= 3) roast += 10;
+      if (nick.toLowerCase().includes("илья") || nick.toLowerCase().includes("ilya")) roast += 10;
+      roast = Math.min(99, Math.max(8, roast + Math.floor(Math.random() * 15) - 7));
+
+      return { nick, style: sKey, roast, rarity };
+    }
+
+    function getRoastComment(score) {
+      if (score >= 85) return "Опасно высокий кринж! В чате точно запомнят, но защищайся сам.";
+      if (score >= 60) return "Крепкий прикол. Друзья поржут, рандомы могут не понять.";
+      if (score >= 35) return "Нормальный баланс: и с юмором, и не совсем позорно.";
+      return "Подозрительно солидно. Даже придраться особо не к чему.";
+    }
+
+    function renderAvatar(seedStr) {
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const hue1 = Math.abs(hash) % 360;
+      const hue2 = (hue1 + 75) % 360;
+      let cells = "";
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 3; x++) {
+          const bit = (Math.abs(hash >> (y * 3 + x)) & 1) === 1;
+          if (bit) {
+            const color = `hsl(${hue1}, 85%, 65%)`;
+            cells += `<rect x="${x * 10 + 5}" y="${y * 10 + 5}" width="9" height="9" rx="2" fill="${color}" />`;
+            if (x < 2) {
+              cells += `<rect x="${(4 - x) * 10 + 5}" y="${y * 10 + 5}" width="9" height="9" rx="2" fill="${color}" />`;
+            }
+          }
+        }
+      }
+      document.getElementById("avatarBox").innerHTML = `
+        <svg viewBox="0 0 60 60" width="60" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect width="60" height="60" fill="hsl(${hue2}, 30%, 14%)" />
+          ${cells}
+        </svg>
+      `;
+    }
+
+    function isFav(nick) {
+      return state.favs.some((item) => item.nick === nick);
+    }
+
+    function toggleFav(item) {
+      const idx = state.favs.findIndex((f) => f.nick === item.nick);
+      if (idx >= 0) {
+        state.favs.splice(idx, 1);
+        showToast("Убрано из избранного");
+      } else {
+        state.favs.unshift(item);
+        showToast("Сохранено в избранное ❤️");
+      }
+      saveStorage();
+      renderMain();
+      renderList();
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(`Скопировано: ${text}`);
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(`Скопировано: ${text}`);
+      } catch (_) {
+        showToast("Не удалось скопировать");
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function renderMain() {
+      const cur = state.current;
+      document.getElementById("mainNick").textContent = cur.nick;
+      document.getElementById("currentStyleTag").textContent = DICT[cur.style]?.label || "🎲 Микс";
+
+      const heroCard = document.querySelector(".hero-result");
+      const rarityBadge = document.getElementById("rarityBadge");
+      const r = cur.rarity || "common";
+      heroCard.classList.toggle("is-exclusive", r === "exclusive");
+      rarityBadge.className = `rarity-badge rarity-${r}`;
+      rarityBadge.textContent = r === "exclusive" ? "👑 Эксклюзив" : r === "rare" ? "💎 Редкий" : "Обычный";
+
+      document.getElementById("roastPercent").textContent = `${cur.roast}%`;
+
+      const bar = document.getElementById("roastBar");
+      bar.style.width = `${cur.roast}%`;
+      bar.style.background = cur.roast >= 75
+        ? "linear-gradient(90deg, #ffb020, #ff4d6d)"
+        : cur.roast >= 40
+        ? "linear-gradient(90deg, #00e5a3, #ffb020)"
+        : "#00e5a3";
+
+      document.getElementById("roastComment").textContent = getRoastComment(cur.roast);
+
+      const favBtn = document.getElementById("favMainBtn");
+      const favActive = isFav(cur.nick);
+      favBtn.textContent = favActive ? "❤️" : "🤍";
+      favBtn.classList.toggle("active", favActive);
+
+      document.getElementById("favCount").textContent = state.favs.length;
+      renderAvatar(cur.nick);
+    }
+
+    function renderList() {
+      const container = document.getElementById("listContainer");
+      let items = [];
+      if (state.tab === "batch") items = state.batch;
+      else if (state.tab === "favs") items = state.favs;
+      else items = state.history;
+
+      if (!items.length) {
+        container.innerHTML = `<div class="empty-state">${
+          state.tab === "favs"
+            ? "Пока пусто. Жми 🤍 на любом годно-кринжовом нике!"
+            : "История пока пуста — жми «Сгенерировать»!"
+        }</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map((item, idx) => {
+        const faved = isFav(item.nick);
+        const label = DICT[item.style]?.label || "🎲 Микс";
+        const rTag = item.rarity === "exclusive" ? " • 👑 Эксклюзив" : item.rarity === "rare" ? " • 💎 Редкий" : "";
+        return `
+          <div class="nick-item" data-index="${idx}">
+            <div class="nick-item-left">
+              <div class="nick-item-name"></div>
+              <div class="nick-item-meta">${label}${rTag} • Риск засёра: ${item.roast}%</div>
+            </div>
+            <div class="nick-item-actions">
+              <button class="mini-btn js-copy" type="button">📋</button>
+              <button class="mini-btn js-fav ${faved ? "fav-on" : ""}" type="button">${faved ? "❤️" : "🤍"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const rows = container.querySelectorAll(".nick-item");
+      rows.forEach((row, idx) => {
+        const item = items[idx];
+        row.querySelector(".nick-item-name").textContent = item.nick;
+        row.querySelector(".js-copy").addEventListener("click", () => {
+          playPop(640);
+          copyText(item.nick);
+        });
+        row.querySelector(".js-fav").addEventListener("click", () => {
+          playPop(700);
+          toggleFav(item);
+        });
+      });
+    }
+
+    function generateAll() {
+      playPop(540);
+      const mainItem = buildNickname(state.style);
+      state.current = mainItem;
+      state.history.unshift(mainItem);
+      if (state.history.length > 25) state.history.pop();
+
+      state.batch = [];
+      for (let i = 0; i < 5; i++) {
+        state.batch.push(buildNickname(state.style));
+      }
+
+      saveStorage();
+      renderMain();
+      renderList();
+    }
+
+    // Event bindings
+    document.getElementById("generateBtn").addEventListener("click", generateAll);
+    document.getElementById("copyMainBtn").addEventListener("click", () => {
+      playPop(660);
+      copyText(state.current.nick);
+    });
+    document.getElementById("favMainBtn").addEventListener("click", () => {
+      playPop(700);
+      toggleFav(state.current);
+    });
+
+    document.getElementById("styleChips").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      state.style = btn.dataset.style;
+      generateAll();
+    });
+
+    document.querySelectorAll(".tabs .tab-btn").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tabs .tab-btn").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        state.tab = tab.dataset.tab;
+        playPop(460);
+        renderList();
+      });
+    });
+
+    document.getElementById("openDisclaimerBtn").addEventListener("click", () => {
+      playPop(400);
+      document.getElementById("disclaimerModal").classList.remove("hidden");
+    });
+
+    document.getElementById("acceptDisclaimerBtn").addEventListener("click", () => {
+      playPop(620);
+      document.getElementById("disclaimerModal").classList.add("hidden");
+      try {
+        localStorage.setItem("nickgen_seen_modal", "1");
+      } catch (_) {}
+    });
+
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      state.sound = !state.sound;
+      e.currentTarget.textContent = state.sound ? "🔊" : "🔇";
+      if (state.sound) playPop(600);
+    });
+
+    // Init batch
+    for (let i = 0; i < 5; i++) {
+      state.batch.push(buildNickname(state.style));
+    }
+    renderMain();
+    renderList();
+  </script>
+</body>
+</html>
